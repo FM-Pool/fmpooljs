@@ -232,11 +232,11 @@
              * @summary gets the value of the input within the selector.
              * @returns value of the input field
              */
-            $el.getFieldValue = function(){
+            $el.getFieldValue = function () {
                 let inputField = $el.find("input");
                 log("Try find input field", inputField);
                 let val = inputField.val();
-                if(val === undefined) {
+                if (val === undefined) {
                     let textField = $el.find(".pss_field_value");
                     log("Try find text field", textField);
                     val = textField.text().trim();
@@ -273,7 +273,12 @@
             $el.prefillFromStore = function (key) {
                 const value = session.getItem(key);
                 log("Prefill from store", key, value, $el);
-                $el.fillAutoCompleteTextField(value);
+                var currentValue = $el.getFieldValue();
+                if (currentValue == value) {
+                    log("Current value already set. Value NOT set again", currentValue, value);
+                } else {
+                    $el.fillAutoCompleteTextField(value);
+                }
                 return $el;
             }
 
@@ -345,7 +350,7 @@
              * @returns fmpooljs object
              */
             $el.addFastPaggingButtonToTable = function () {
-                if($el.find('.pss_actiontype_prevpage').length == 0 && $el.find('.pss_actionname_nextpage').length == 0) {
+                if ($el.find('.pss_actiontype_prevpage').length == 0 && $el.find('.pss_actionname_nextpage').length == 0) {
                     return;
                 }
                 var navwrapper = $el.find('.pss_navigation');
@@ -690,13 +695,13 @@
          * @param {*} link the link the button goes to
          * @param {*} targetSelector the selector where the button is added
          */
-        fmpooljs.createCustomButton = function(text, link, targetSelector) {
+        fmpooljs.createCustomButton = function (text, link, targetSelector) {
             log("createCustomButton:", text, link, targetSelector);
             var addButton = `<div class='customAddContainer'>
                 <a target='_blank' href='${link}' class='pss_button add_button pss_action'><span><b>${text}</b></span></a>
             </div>`;
             fmpooljs(targetSelector).append(addButton);
-            $(".customAddContainer").css({" margin-top":"-36px","text-align":"center"});
+            $(".customAddContainer").css({ " margin-top": "-36px", "text-align": "center" });
             var a_href = $(".customAddContainer a").attr('href');
             log("link set to: ", a_href);
         };
@@ -708,7 +713,7 @@
          * @summary retuns the current url
          * @returns url of the envoirment
          */
-        fmpooljs.getEnvoirmentUrl = function() {
+        fmpooljs.getEnvoirmentUrl = function () {
             var url = location.href;
             log("getEnvoirmentUrl -> current url" + url);
             var environmentUrl = url.substring(0, url.indexOf('case'));
@@ -724,7 +729,7 @@
          * @param {*} path the second path of the url
          * @returns url
          */
-        fmpooljs.buildUrl = function(path) {
+        fmpooljs.buildUrl = function (path) {
             var url = fmpooljs.getEnvoirmentUrl() + path;
             log("buildUrl: " + url);
             return url;
@@ -736,7 +741,7 @@
          * @static
          * @summary hides the parent element where the script is added. The selector is given in the data-hide-selector attribute of the script tag
          */
-        fmpooljs.hideParent = function() {
+        fmpooljs.hideParent = function () {
             log("hideParent: ", config?.hideSelector);
             if (config?.hideSelector) {
                 let element = $(config.hideSelector);
@@ -824,6 +829,7 @@
          * );
          * @param {String} selector select of element to appear
          * @param {Function} callback callback as a lambda function i.e.: f => myFunction()
+         * @param {Number} counter start value of counter. Operation repeats until counter is 10 or lower.
          */
         fmpooljs.waitForElementToExistWithCounter = function (selector, callback, counter) {
             log("waitForElementToExistWithCounter", selector, callback, counter);
@@ -838,6 +844,58 @@
                 }
                 window.setTimeout(function () {
                     fmpooljs.waitForElementToExistWithCounter(selector, callback, counter);
+                }, 500);
+            }
+        }
+
+        /**
+         * @function waitForElementToHaveValue
+         * @access public
+         * @static
+         * @summary waits till the element has a value (max waiting time 5000 ms).
+         * @example
+         * // waits till a element with class fusioncharts-container exists
+         * fmpooljs.waitForElementToHaveValue('.pss_fieldname_propertyref', 
+         *      () => {
+         *      fmpooljs(this).prefillFromStore("department").readonly();
+         * })
+         * @param {*} selector from element where the value is read. (It is read by getFieldValue)
+         * @param {*} callback the method to call after element has a value
+         */
+        fmpooljs.waitForElementToHaveValue = function (selector, callback) {
+            log("waitForElementToHaveValue", selector, callback);
+            fmpooljs.waitForElementToHaveValueWithCounter(selector, callback, 0);
+        }
+
+        /**
+         * @function waitForElementToHaveValueWithCounter
+         * @access public
+         * @static
+         * @summary waits till the element has a value (max waiting time 5000 ms).
+         * @example
+         * // waits till a element with class fusioncharts-container exists
+         * fmpooljs.waitForElementToHaveValue('.pss_fieldname_propertyref', 
+         *      () => {
+         *      fmpooljs(this).prefillFromStore("department").readonly();
+         * })
+         * @param {*} selector from element where the value is read. (It is read by getFieldValue)
+         * @param {*} callback the method to call after element has a value
+         * @param {Number} counter start value of counter. Operation repeats until counter is 10 or lower.
+         */
+        fmpooljs.waitForElementToHaveValueWithCounter = function (selector, callback, counter) {
+            log("waitForElementToHaveValueWithCounter", selector, callback, counter);
+            var fmElement = fmpooljs(selector);
+            var actualValue = fmElement.getFieldValue();
+            log(fmElement, actualValue);
+            if (actualValue != "") {
+                callback();
+            } else {
+                counter++;
+                if (counter > 10) {
+                    return;
+                }
+                window.setTimeout(function () {
+                    fmpooljs.waitForElementToHaveValueWithCounter(selector, callback, counter);
                 }, 500);
             }
         }
